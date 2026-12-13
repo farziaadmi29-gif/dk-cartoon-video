@@ -5,6 +5,7 @@ from telegram.ext import (ApplicationBuilder, CommandHandler,
                           MessageHandler, ContextTypes, filters)
 from story import make_scenes
 from media import make_image, make_voice
+from video import build_video
 
 load_dotenv()
 
@@ -26,10 +27,12 @@ async def topic(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await run(update, t, True)
 
-async def send_audio(update, path, caption):
-    if os.path.exists(path):
-        with open(path, "rb") as f:
-            await update.message.reply_audio(f, caption=caption[:200])
+async def voice(text, vtype, path, audios):
+    try:
+        await make_voice(text, vtype, path)
+        audios.append(path)
+    except Exception:
+        pass
 
 async def run(update, text, topic_mode):
     msg = await update.message.reply_text("Kahani scenes mein tod raha hoon...")
@@ -43,40 +46,45 @@ async def run(update, text, topic_mode):
     scenes = data["scenes"]
     folder = f"out/{update.effective_chat.id}_{int(time.time())}"
     os.makedirs(folder, exist_ok=True)
-    await update.message.reply_text(f"🎬 {data['title']}\nScenes: {len(scenes)}")
+    result = []
 
     for i, s in enumerate(scenes, 1):
         await msg.edit_text(f"Scene {i}/{len(scenes)} ban raha hai...")
+        img, audios = None, []
         try:
             names = {d["character"] for d in s["dialogues"]}
             looks = "; ".join(f"{n}: {chars[n]['look']}"
                               for n in names if n in chars)
             prompt = f"{s['image_prompt']}. Characters: {looks}"
-            img = f"{folder}/scene{i}.jpg"
-            ok = await asyncio.to_thread(make_image, prompt, img)
-            if ok:
-                with open(img, "rb") as f:
-                    await update.message.reply_photo(
-                        f, caption=f"Scene {i}: {s['narration']}"[:1000])
-            else:
-                await update.message.reply_text(f"Scene {i}: image nahi bani")
+            path = f"{folder}/scene{i}.jpg"
+            if await asyncio.to_thread(make_image, prompt, path):
+                img = path
 
-            p = f"{folder}/scene{i}_0.mp3"
-            await make_voice(s["narration"], "male", p)
-            await send_audio(update, p, "Narrator")
-
+            await voice(s["narration"], "male",
+                        f"{folder}/scene{i}_0.mp3", audios)
             for j, d in enumerate(s["dialogues"], 1):
                 vt = chars.get(d["character"], {}).get("voice", "male")
-                p = f"{folder}/scene{i}_{j}.mp3"
-                await make_voice(d["text"], vt, p)
-                await send_audio(update, p, d["character"])
+                await voice(d["text"], vt,
+                            f"{folder}/scene{i}_{j}.mp3", audios)
         except Exception as e:
             await update.message.reply_text(f"Scene {i} mein error: {clean(e)}")
+        result.append((img, audios))
 
-    await msg.edit_text("Ho gaya! ✅")
+    await msg.edit_text("Video jod raha hoon, thoda ruko...")
+    final = f"{folder}/final.mp4"
+    ok = await asyncio.to_thread(build_video, result, final)
+    if ok:
+        with open(final, "rb") as f:
+            await update.message.reply_video(
+                f, caption=data["title"], supports_streaming=True,
+                width=540, height=960)
+        await msg.edit_text("Ho gaya! ✅")
+    else:
+        await msg.edit_text(
+            "Video nahi ban paya. Termux mein ffmpeg install hai?")
 
 app = (ApplicationBuilder().token(os.getenv("BOT_TOKEN"))
-       .read_timeout(60).write_timeout(60).build())
+       .read_timeout(300).write_timeout(300).build())
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("topic", topic))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle))
