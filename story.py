@@ -1,7 +1,7 @@
 import os, json, requests
 
 def make_scenes(text, topic_mode=False):
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
     key = os.getenv("GEMINI_API_KEY")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
 
@@ -14,7 +14,8 @@ Isse scenes mein todo. Sirf JSON do, is format mein:
  "scenes": [{"narration": "...",
              "dialogues": [{"character": "...", "text": "..."}],
              "image_prompt": "english mein scene ka cartoon image prompt"}]}
-Kahani ki bhasha wahi rakho jo di gayi hai. 6 se 10 scenes rakho."""
+Kahani ki bhasha wahi rakho. Hindi ya Hinglish ho to narration aur dialogues Devanagari script mein likho.
+6 se 10 scenes rakho."""
 
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json"}}
