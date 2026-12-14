@@ -27,10 +27,10 @@ async def topic(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await run(update, t, True)
 
-async def voice(text, vtype, path, audios):
+async def voice(text, vtype, path, items, label=""):
     try:
         await make_voice(text, vtype, path)
-        audios.append(path)
+        items.append((path, f"{label}{text}"))
     except Exception:
         pass
 
@@ -50,7 +50,7 @@ async def run(update, text, topic_mode):
 
     for i, s in enumerate(scenes, 1):
         await msg.edit_text(f"Scene {i}/{len(scenes)} ban raha hai...")
-        img, audios = None, []
+        img, items = None, []
         try:
             names = {d["character"] for d in s["dialogues"]}
             looks = "; ".join(f"{n}: {chars[n]['look']}"
@@ -61,14 +61,14 @@ async def run(update, text, topic_mode):
                 img = path
 
             await voice(s["narration"], "male",
-                        f"{folder}/scene{i}_0.mp3", audios)
+                        f"{folder}/scene{i}_0.mp3", items)
             for j, d in enumerate(s["dialogues"], 1):
                 vt = chars.get(d["character"], {}).get("voice", "male")
-                await voice(d["text"], vt,
-                            f"{folder}/scene{i}_{j}.mp3", audios)
+                await voice(d["text"], vt, f"{folder}/scene{i}_{j}.mp3",
+                            items, f"{d['character']}: ")
         except Exception as e:
             await update.message.reply_text(f"Scene {i} mein error: {clean(e)}")
-        result.append((img, audios))
+        result.append((img, items))
 
     await msg.edit_text("Video jod raha hoon, thoda ruko...")
     final = f"{folder}/final.mp4"
@@ -80,8 +80,7 @@ async def run(update, text, topic_mode):
                 width=540, height=960)
         await msg.edit_text("Ho gaya! ✅")
     else:
-        await msg.edit_text(
-            "Video nahi ban paya. Termux mein ffmpeg install hai?")
+        await msg.edit_text("Video nahi ban paya. Termux mein ffmpeg hai?")
 
 app = (ApplicationBuilder().token(os.getenv("BOT_TOKEN"))
        .read_timeout(300).write_timeout(300).build())
