@@ -8,15 +8,18 @@ except ImportError:
     HAVE_EDGE = False
     from gtts import gTTS
 
-STYLE = "cute 2D cartoon style, colorful storybook illustration, "
+STYLE = ("vibrant 2D cartoon animation style, Pixar-like, clean lines, "
+         "detailed colorful background, cinematic lighting, "
+         "no text, no watermark, ")
 
 def make_image(prompt, path, seed=7):
+    full = (STYLE + prompt)[:700]
     url = ("https://image.pollinations.ai/prompt/"
-           + urllib.parse.quote(STYLE + prompt)
+           + urllib.parse.quote(full)
            + f"?width=768&height=1344&nologo=true&model=flux&seed={seed}")
-    for _ in range(3):
+    for attempt in range(4):
         try:
-            r = requests.get(url, timeout=120)
+            r = requests.get(url, timeout=150)
             if r.status_code == 200 and r.headers.get(
                     "content-type", "").startswith("image"):
                 with open(path, "wb") as f:
@@ -24,7 +27,7 @@ def make_image(prompt, path, seed=7):
                 return True
         except Exception:
             pass
-        time.sleep(5)
+        time.sleep(4 * (attempt + 1))
     return False
 
 VOICES = {
