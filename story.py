@@ -10,16 +10,21 @@ def make_scenes(text, topic_mode=False):
     prompt = task + """
 Isse scenes mein todo. Sirf JSON do, is format mein:
 {"title": "...",
- "characters": [{"name": "...", "look": "english mein look ka description", "voice": "male/female/child/old"}],
+ "characters": [{"name": "...", "look": "...", "voice": "male/female/child/old"}],
  "scenes": [{"narration": "...",
              "dialogues": [{"character": "...", "text": "..."}],
-             "image_prompt": "english mein scene ka cartoon image prompt"}]}
-Kahani ki bhasha wahi rakho. Hindi ya Hinglish ho to narration aur dialogues Devanagari script mein likho.
-6 se 10 scenes rakho."""
+             "image_prompt": "..."}]}
+
+Rules:
+- Hindi ya Hinglish kahani ho to narration aur dialogues Devanagari script mein likho.
+- look: english mein, bahut detail se (umar, rang, kapde, chehra), taki har scene mein same dikhe.
+- image_prompt: english mein, 30-40 shabd. Isme likho: kya ho raha hai, background, characters ka look (naam nahi, unka description), camera angle, lighting. Koi text ya likhawat image mein na ho.
+- Har scene ka dialogues kam se kam 1 aur zyada se zyada 3 ho.
+- 6 se 8 scenes rakho."""
 
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json"}}
-    r = requests.post(url, json=body, timeout=90)
+    r = requests.post(url, json=body, timeout=240)
     r.raise_for_status()
     out = r.json()["candidates"][0]["content"]["parts"][0]["text"]
     return json.loads(out)
